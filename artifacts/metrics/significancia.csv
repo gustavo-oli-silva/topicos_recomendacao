@@ -1,0 +1,6 @@
+Comparação,Diferença NDCG@10,IC 95% inferior,IC 95% superior,Ganho relativo,p (Wilcoxon)
+Ranker LightGBM (completo) − Coocorrência,0.0075,-0.002,0.0172,0.1056,0.0542
+Ranker LightGBM (completo) − Ranker LightGBM sem sinais neurais,-0.0009,-0.0067,0.005,-0.0111,0.3025
+Ranker LightGBM sem sinais neurais − Coocorrência,0.0084,-0.0003,0.0169,0.1179,0.0109
+Coocorrência − item2vec (vizinhos),0.0446,0.0341,0.0552,1.6753,0.0
+BM25 − TF-IDF,0.0035,-0.0001,0.0073,0.1093,0.1616

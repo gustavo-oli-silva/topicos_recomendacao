@@ -1,0 +1,8 @@
+Modelo,cabeça (top 1%),meio (1–10%),cauda (90%)
+Popularidade,0.151,0.03,0.0
+TF-IDF,0.017,0.021,0.02
+BM25,0.017,0.02,0.019
+Coocorrência,0.18,0.074,0.015
+item2vec (vizinhos),0.005,0.009,0.028
+MiniLM (vizinhos),0.03,0.031,0.025
+Fração das faixas relevantes no grupo,0.073,0.28,0.647

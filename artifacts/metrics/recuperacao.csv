@@ -1,0 +1,9 @@
+Modelo,Recall@50,HitRate@50,Recall@200,HitRate@200
+Popularidade,0.013,0.363,0.035,0.543
+TF-IDF,0.014,0.344,0.03,0.52
+BM25,0.013,0.346,0.03,0.519
+Coocorrência,0.022,0.538,0.057,0.704
+item2vec (vetor médio),0.005,0.176,0.013,0.341
+item2vec (vizinhos),0.011,0.32,0.033,0.561
+MiniLM (vizinhos),0.016,0.378,0.039,0.576
+União dos candidatos (~994 por usuário),,,0.127,0.793

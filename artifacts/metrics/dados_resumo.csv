@@ -1,0 +1,13 @@
+medida,valor
+escutas_brutas,19150868
+linhas_malformadas,0
+escutas_sem_mbid_faixa_pct,11.3
+escutas_descartadas,13
+escutas_validas,19150855
+usuarios,992
+faixas_distintas,1500632
+sessoes,910711
+escutas_por_sessao_mediana,10.0
+catalogo_dev,154662
+catalogo_final,164194
+pct_escutas_top1pct_faixas,31.4

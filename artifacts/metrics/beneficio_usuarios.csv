@@ -1,0 +1,6 @@
+Modelo,histórico curto,histórico médio,histórico longo
+Coocorrência,0.0762,0.0806,0.0571
+item2vec (vizinhos),0.0233,0.0363,0.0204
+MiniLM (vizinhos),0.0356,0.0433,0.0302
+Ranker sem neurais,0.0795,0.0873,0.0724
+Ranker completo,0.0825,0.0856,0.0684

@@ -1,0 +1,13 @@
+Consulta,Modelo,Vizinhos
+Radiohead - Karma Police,coocorrência,Radiohead - Let Down | Radiohead - Fitter Happier | Radiohead - Electioneering | Radiohead - Exit Music (For A Film) | Ed Harcourt - Braille
+Radiohead - Karma Police,TF-IDF,Diffuser - Karma | John Vanderslice - Karma Police | The Dresden Dolls - Karma Police | The String Quartet - Karma Police | Easy Star All-Stars - Karma Police
+Radiohead - Karma Police,item2vec,Radiohead - Lucky | Radiohead - Airbag | Radiohead - Paranoid Android | Radiohead - No Surprises | Radiohead - Exit Music (For A Film)
+Radiohead - Karma Police,MiniLM,Radiohead - You | Radiohead - I Might Be Wrong | John Vanderslice - Karma Police | Radiohead - The Gloaming | Radiohead - I Might Be Wrong (Edit)
+Daft Punk - One More Time,coocorrência,"Daft Punk - Aerodynamic | Daft Punk - Digital Love | Daft Punk - Harder, Better, Faster, Stronger | Daft Punk - Around The World | Daft Punk - Technologic"
+Daft Punk - One More Time,TF-IDF,Daft Punk - One More Time (Club Mix) | Daft Punk - One More Time (Romanthony'S Unplugged) | Daft Punk - One More Time / Aerodynamic | Daft Punk - One More Time (Aerodynamic Remix) | Daft Punk - One More Time (Short Radio Edit)
+Daft Punk - One More Time,item2vec,Daft Punk - Digital Love | Daft Punk - Around The World | Daft Punk - Aerodynamic | Daft Punk - Burnin' | Daft Punk - Steam Machine
+Daft Punk - One More Time,MiniLM,Daft Punk - Oh Yeah | Daft Punk - One More Time (Club Mix) | Daft Punk - The Prime Time Of Your Life | Daft Punk - One More Time (Short Radio Edit) | Daft Punk - Da Funk
+Johnny Cash - Hurt,coocorrência,Johnny Cash - The Man Comes Around | Johnny Cash - Give My Love To Rose | Johnny Cash - Bridge Over Troubled Water | Johnny Cash - I Hung My Head | Johnny Cash - I Walk The Line
+Johnny Cash - Hurt,TF-IDF,Johnny Cash - Oney | Johnny Cash - Suppertime | Johnny Cash - Belshazzar | Johnny Cash - Sugartime | Johnny Cash - The Caretaker
+Johnny Cash - Hurt,item2vec,Johnny Cash - Personal Jesus | Johnny Cash - The Man Comes Around | Johnny Cash - Bridge Over Troubled Water | Johnny Cash - The Mercy Seat | Johnny Cash - One
+Johnny Cash - Hurt,MiniLM,Johnny Cash - Busted | Johnny Cash - Wanted Man | Johnny Cash - Sea Of Heartbreak | Johnny Cash - I Came To Believe | Johnny Cash - One

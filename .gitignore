@@ -1,0 +1,14 @@
+# dados brutos e gerados (grandes; reproduzíveis pelos scripts e notebooks)
+dataset/
+data/processed/*
+artifacts/**/*
+!artifacts/*/
+!**/.gitkeep
+# métricas pequenas, lidas pelo relatório
+!artifacts/metrics/*.csv
+
+# ambiente
+.venv/
+__pycache__/
+.ipynb_checkpoints/
+*.pyc

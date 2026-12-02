@@ -1,0 +1,10 @@
+Modelo,Etapa,segundos
+popularidade,dev,1.6
+coocorrência,dev,12.7
+TF-IDF,dev,1.5
+popularidade,final,1.6
+coocorrência,final,13.8
+TF-IDF,final,1.7
+item2vec,dev,360.5
+item2vec,final,387.5
+MiniLM,final,378.2

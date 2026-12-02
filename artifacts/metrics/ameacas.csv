@@ -1,0 +1,9 @@
+Modelo,Cenário,NDCG@10,Recall@10
+Histórico do próprio usuário,com repetições,0.4724,0.0214
+Popularidade,com repetições,0.031,0.0021
+Coocorrência,com repetições,0.3136,0.0146
+item2vec (vizinhos),com repetições,0.2166,0.0095
+Popularidade,só faixas novas,0.0181,0.0016
+Coocorrência,só faixas novas,0.0713,0.0073
+item2vec (vizinhos),só faixas novas,0.0267,0.0037
+Popularidade com vazamento (usa o teste),só faixas novas,0.0407,0.0063
