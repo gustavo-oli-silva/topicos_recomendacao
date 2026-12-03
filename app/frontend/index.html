@@ -3,11 +3,72 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Demonstração — recomendação de faixas</title>
+  <title>Demonstração — recomendação de faixas com Neural Search</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <!-- seletor de usuário, busca por texto, fileiras de recomendação, barra de player -->
+  <header>
+    <div class="brand">
+      <span class="logo">♪</span>
+      <div>
+        <h1>Recomendação de faixas com Neural Search</h1>
+        <p>Last.fm 1K · ouvinte no dia 01/03/2009 · <span class="ok-dot"></span> = faixa nova que ele de fato ouviu depois</p>
+      </div>
+    </div>
+    <nav>
+      <button class="tab active" data-tab="rec">Para você</button>
+      <button class="tab" data-tab="busca">Busca por descrição</button>
+    </nav>
+  </header>
+
+  <main>
+    <section id="rec" class="panel active">
+      <div class="controls">
+        <label>Ouvinte
+          <select id="user"></select>
+        </label>
+        <label class="mmr">Diversidade (MMR λ)
+          <input id="lam" type="range" min="0.3" max="1" step="0.1" value="0.7">
+          <output id="lam-out">0,7</output>
+        </label>
+        <div id="user-info" class="muted"></div>
+      </div>
+      <div id="timings" class="timings"></div>
+      <div id="history"></div>
+      <div id="rows"></div>
+    </section>
+
+    <section id="busca" class="panel">
+      <form id="search-form">
+        <input id="q" type="search" autocomplete="off"
+               placeholder="Descreva o som (em inglês): calm solo piano, heavy metal guitar riffs...">
+        <button type="submit">Buscar</button>
+      </form>
+      <div class="chips" id="chips"></div>
+      <p class="muted" id="search-info">Três "bibliotecários" e um híbrido recebem a mesma consulta e procuram no mesmo catálogo
+        (as faixas com prévia de áudio). O de palavras-chave só vê o texto <em>artista - faixa</em>, o MiniLM
+        entende o significado desse texto e o CLAP compara a consulta com o <strong>som</strong> de cada faixa.</p>
+      <div class="cols" id="search-results"></div>
+    </section>
+  </main>
+
+  <div id="similar" class="modal hidden">
+    <div class="modal-box">
+      <button class="close" id="similar-close">×</button>
+      <div id="similar-body"></div>
+    </div>
+  </div>
+
+  <footer id="player">
+    <img id="p-cover" alt="">
+    <div class="p-meta">
+      <div id="p-title">Clique numa faixa para ouvir a prévia</div>
+      <div id="p-artist" class="muted"></div>
+    </div>
+    <audio id="audio" controls></audio>
+    <a id="p-link" target="_blank" rel="noopener" class="muted"></a>
+  </footer>
+
   <script src="app.js"></script>
 </body>
 </html>

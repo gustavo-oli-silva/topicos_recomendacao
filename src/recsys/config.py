@@ -27,10 +27,11 @@ SESSION_GAP_MIN = 30       # minutos sem escuta que encerram uma sessão
 MIN_USERS_PER_TRACK = 5    # remove faixas raras
 
 # modelos
-CLAP_MODEL = "laion/larger_clap_music"
+# larger_clap_music está quebrado no Hugging Face (mesmo vetor para qualquer texto); ver embeddings/clap.py
+CLAP_MODEL = "laion/larger_clap_music_and_speech"
 TEXT_MODEL = "sentence-transformers/all-MiniLM-L6-v2"
 ITEM2VEC_DIM = 128
-CLAP_TOP_TRACKS = 20_000   # subconjunto com prévias do Deezer
+CLAP_TOP_TRACKS = 5_000    # faixas mais ouvidas do catálogo final com prévia do Deezer (CPU: ~1 s/faixa)
 
 # avaliação
 K_CANDIDATES = 200
