@@ -142,6 +142,10 @@ footer { position: fixed; left: 0; right: 0; bottom: 0; height: 88px; background
 .p-fill { height: 100%; width: 0; border-radius: inherit; background: #fff; }
 .p-track:hover .p-fill { background: var(--accent); }
 
+.p-upnext { font-size: 11px; color: var(--muted); margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.p-upnext b { color: var(--text); font-weight: 600; }
+.p-upnext .origem { color: var(--accent); }
+
 /* anterior, próxima e repetir */
 .p-buttons { display: flex; align-items: center; gap: 18px; }
 .p-buttons .p-icon:first-child { margin-left: 50px; }  /* mantém o play centralizado sobre a barra */

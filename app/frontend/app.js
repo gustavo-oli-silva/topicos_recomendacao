@@ -36,65 +36,90 @@ function cover(el, f) {
 }
 
 // --- player -------------------------------------------------------------------------------------------
-// fila = a fileira (ou coluna da busca) de onde a faixa foi tocada
+const audio = $("#audio");
+// O que toca a seguir:
+//  - ouvinte ao vivo: sempre a primeira recomendação ainda não tocada, recalculada após cada faixa (rádio);
+//  - ouvinte do dataset: a fileira (ou coluna da busca) clicada e, quando ela acaba, as "Recomendadas para você".
+// O "anterior" volta pelo que foi de fato tocado.
 const queue = { list: [], pos: -1, repeat: "off" };  // repeat: off | all | one
+const played = [];          // faixas tocadas, em ordem (para o "anterior")
+const attempted = new Set(); // já tentadas (inclui as sem prévia), para a rádio não repeti-las
+let lastRec = null, recReady = Promise.resolve();
 let playSeq = 0;
 function playFrom(lista, i) {
   queue.list = lista.slice(); queue.pos = i;
-  play(queue.list[i], 1);
+  play(queue.list[i]);
 }
-async function play(f, dir = 1) {
+async function play(f, { back = false } = {}) {
   const seq = ++playSeq;
+  attempted.add(f.track_id);
   $("#p-title").textContent = f.track;
   $("#p-artist").textContent = f.artist + " · carregando prévia…";
-  updateQueueButtons();
   const p = await getPreview(f.track_id);
   if (seq !== playSeq) return;  // outra faixa foi pedida enquanto esta carregava
   if (!p?.preview) {
     $("#p-artist").textContent = f.artist + " · sem prévia no Deezer";
-    if (queue.list.length > 1) setTimeout(() => seq === playSeq && step(dir, true), 900);  // pula para a seguinte
+    if (!back) setTimeout(() => seq === playSeq && next(true), 900);  // pula para a seguinte
     return;
   }
   $("#p-cover").src = p.cover || "";
   $("#p-artist").textContent = f.artist;
   $("#p-link").href = p.link; $("#p-link").textContent = "abrir no Deezer";
-  const a = $("#audio"); a.src = p.preview; a.play().catch(() => {});
-  if (isLive()) recordListen(f);
+  audio.src = p.preview; audio.play().catch(() => {});
+  if (!back) played.push(f);
+  updateNextInfo();
+  if (isLive()) recordListen(f);  // recalcula as recomendações; a próxima sai do perfil novo
 }
-// avança (dir = 1) ou volta (dir = -1) na fila; "auto" = fim da prévia ou faixa sem prévia
-function step(dir, auto = false) {
+// primeira faixa recomendada ainda não tentada
+function fromRecs() {
+  return lastRec?.linhas?.[0]?.faixas.find((x) => !attempted.has(x.track_id)) || null;
+}
+// a próxima faixa e de onde ela vem, sem tocar
+function peekNext() {
+  if (isLive()) { const f = fromRecs(); return f && { f, origem: "recomendada para você" }; }
   const n = queue.list.length;
-  if (!n) return;
-  let pos = queue.pos + dir;
-  if (pos >= n || pos < 0) {
-    if (queue.repeat === "all" || !auto) pos = (pos + n) % n;
-    else return;  // fim da fila sem repetir
-  }
-  queue.pos = pos;
-  play(queue.list[pos], dir);
+  if (queue.pos + 1 < n) return { f: queue.list[queue.pos + 1], pos: queue.pos + 1, origem: "da fila" };
+  if (queue.repeat === "all" && n) return { f: queue.list[0], pos: 0, origem: "da fila, do início" };
+  const f = fromRecs();
+  return f && { f, origem: "recomendada para você" };
 }
-function updateQueueButtons() {
-  const has = queue.list.length > 0;
-  $("#p-prev").disabled = !has; $("#p-next").disabled = !has;
+async function next(auto = false) {
+  if (isLive()) await recReady;  // espera as recomendações da última escuta
+  const nx = peekNext();
+  if (!nx) { if (!auto) audio.currentTime = audio.duration || 0; return; }
+  if (nx.pos != null) queue.pos = nx.pos;
+  else { queue.list = []; queue.pos = -1; }  // saiu da fila: segue pelas recomendações
+  play(nx.f);
+}
+function updateNextInfo() {
+  const nx = peekNext();
+  $("#p-next").disabled = !nx;
+  $("#p-prev").disabled = played.length === 0;
+  $("#p-upnext").innerHTML = nx
+    ? `A seguir: <b>${esc(nx.f.track)}</b> · ${esc(nx.f.artist)} <span class="origem">(${nx.origem})</span>` : "";
 }
 $("#p-prev").addEventListener("click", () => {
-  if (audio.currentTime > 3 || queue.list.length <= 1) audio.currentTime = 0;  // como no Spotify: volta ao início
-  else step(-1);
+  if (audio.currentTime > 3 || played.length < 2) { audio.currentTime = 0; return; }  // como no Spotify
+  played.pop();
+  const f = played[played.length - 1];
+  const i = queue.list.findIndex((x) => x.track_id === f.track_id);
+  if (i >= 0) queue.pos = i;
+  play(f, { back: true });
 });
-$("#p-next").addEventListener("click", () => step(1));
+$("#p-next").addEventListener("click", () => next());
 $("#p-repeat").addEventListener("click", () => {
   const next = { off: "all", all: "one", one: "off" }[queue.repeat];
   queue.repeat = next;
   $("#p-repeat").dataset.mode = next;
   $("#p-repeat").title = { off: "Repetir", all: "Repetir a fila", one: "Repetir a faixa" }[next];
+  updateNextInfo();
 });
-$("#audio").addEventListener("ended", () => {
+audio.addEventListener("ended", () => {
   if (queue.repeat === "one") { audio.currentTime = 0; audio.play(); }
-  else step(1, true);
+  else next(true);
 });
 
 // controles do player: play/pause e barra de progresso clicável
-const audio = $("#audio");
 const fmtTime = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
 $("#p-play").addEventListener("click", () => (audio.paused ? audio.play() : audio.pause()));
 audio.addEventListener("play", () => { $("#p-play").classList.add("playing"); $("#p-play").disabled = false; });
@@ -165,7 +190,7 @@ function updateLiveUi() {
   $("#live-reset").classList.toggle("hidden", !live);
   if (live) $("#user-info").textContent = `${liveListens().length} escutas nesta sessão`;
 }
-$("#live-reset").addEventListener("click", () => { localStorage.removeItem(LIVE_KEY); loadRec(); });
+$("#live-reset").addEventListener("click", () => { localStorage.removeItem(LIVE_KEY); attempted.clear(); loadRec(); });
 
 // --- cards --------------------------------------------------------------------------------------------
 function card(f, lista = [f], i = 0) {
@@ -215,11 +240,13 @@ async function loadUsers() {
     users.map((u) =>
     `<option value="${u.user_id}">#${u.user_id} · ${esc(u.top_artistas.join(", "))} (${u.escutas.toLocaleString("pt-BR")} escutas)</option>`).join("");
   sel.value = users.length ? users[0].user_id : LIVE;
-  sel.addEventListener("change", loadRec);
+  sel.addEventListener("change", () => { attempted.clear(); loadRec(); });  // outro ouvinte, outra rádio
   await loadRec();
 }
 let recSeq = 0;
-async function loadRec() {
+// recReady fica com o pedido mais recente, para o "próxima" do ouvinte ao vivo esperar o perfil novo
+function loadRec() { recReady = fetchRec(); return recReady; }
+async function fetchRec() {
   const uid = $("#user").value, lam = $("#lam").value, live = isLive(), seq = ++recSeq;
   if (!$("#rows").children.length || !live) {
     $("#rows").innerHTML = '<div class="loading">Gerando candidatos e ranqueando…</div>';
@@ -248,7 +275,9 @@ async function loadRec() {
   else $("#history").appendChild(row("Ouviu recentemente (antes de 01/03/2009)", "", r.historico));
   $("#rows").innerHTML = "";
   r.linhas.forEach((l) => $("#rows").appendChild(row(l.titulo, l.subtitulo, l.faixas)));
+  lastRec = r;
   updateLiveUi();
+  updateNextInfo();
 }
 $("#lam").addEventListener("input", () => { $("#lam-out").textContent = (+$("#lam").value).toFixed(1).replace(".", ","); });
 $("#lam").addEventListener("change", loadRec);
