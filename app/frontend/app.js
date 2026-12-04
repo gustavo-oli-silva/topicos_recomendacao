@@ -271,7 +271,10 @@ async function fetchRec() {
   $("#timings").innerHTML = chips.join("");
   $("#user-info").textContent = "";
   $("#history").innerHTML = "";
-  if (live) { if (r.historico.length) $("#history").appendChild(row("Você ouviu nesta sessão", "", r.historico)); }
+  if (live) {
+    const n = r.historico.length;
+    if (n) $("#history").appendChild(row(`Você ouviu nesta sessão · ${n} ${n === 1 ? "faixa" : "faixas"}`, "", r.historico));
+  }
   else $("#history").appendChild(row("Ouviu recentemente (antes de 01/03/2009)", "", r.historico));
   $("#rows").innerHTML = "";
   r.linhas.forEach((l) => $("#rows").appendChild(row(l.titulo, l.subtitulo, l.faixas)));

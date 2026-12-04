@@ -173,7 +173,7 @@ class Engine:
         h = pd.DataFrame({"user_id": np.int16(self.LIVE_USER),
                           "ts": pd.to_datetime([ts for _, ts in listens], utc=True),
                           "track_id": np.array([t for t, _ in listens], dtype=np.int32)})
-        return self._recommend(self.LIVE_USER, h, h.iloc[0:0], k, lam, t0)
+        return self._recommend(self.LIVE_USER, h, h.iloc[0:0], k, lam, t0, hist_limit=None)
 
     def _cold_start(self, k: int) -> dict:
         """Sem nenhuma escuta ainda: as mais tocadas no período recente, para o ouvinte começar."""
@@ -187,7 +187,8 @@ class Engine:
                             "faixas": [self.track_info(t) for t in self.cat[top]]}]}
 
     def _recommend(self, user_id: int, h: pd.DataFrame, tg: pd.DataFrame, k: int, lam: float | None,
-                   t0: float) -> dict:
+                   t0: float, hist_limit: int | None = 10) -> dict:
+        """hist_limit: quantas faixas do histórico mostrar (None = todas, usado no ouvinte ao vivo)."""
         timings = {}
         if tg.empty:  # usuário sem escutas no teste: um alvo fictício só para montar a etapa
             tg = pd.DataFrame({"user_id": [user_id], "track_id": [int(self.cat[0])], "n_plays": [0], "is_new": [False]})
@@ -238,7 +239,7 @@ class Engine:
                          "subtitulo": "Vizinhos no CLAP (áudio da prévia)",
                          "faixas": [self.track_info(t, ouviu_depois=t in heard) for t in nb]})
 
-        hist = [self.track_info(t) for t in recent.head(k)]
+        hist = [self.track_info(t) for t in (recent if hist_limit is None else recent.head(hist_limit))]
         acertos = sum(f["ouviu_depois"] for f in rec)
         return {"user_id": user_id, "linhas": rows, "historico": hist, "tempos": timings,
                 "acertos_top": acertos, "novas_no_teste": len(heard)}
