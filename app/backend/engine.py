@@ -156,11 +156,39 @@ class Engine:
 
     # --- recomendação -------------------------------------------------------------------------------
 
+    LIVE_USER = -1
+
     def recommend(self, user_id: int, k: int = 10, lam: float | None = 0.7) -> dict:
-        timings = {}
         t0 = time.perf_counter()
         h = self.user_history(user_id)
         tg = self.targets[self.targets["user_id"] == user_id]
+        return self._recommend(user_id, h, tg, k, lam, t0)
+
+    def recommend_live(self, listens: list[tuple[int, pd.Timestamp]], k: int = 10, lam: float | None = 0.7) -> dict:
+        """Ouvinte "ao vivo": o histórico é só o que ele tocou nesta sessão, no mesmo pipeline avaliado."""
+        t0 = time.perf_counter()
+        listens = [(int(t), ts) for t, ts in listens if int(t) in self.tracks.index]
+        if not listens:
+            return self._cold_start(k)
+        h = pd.DataFrame({"user_id": np.int16(self.LIVE_USER),
+                          "ts": pd.to_datetime([ts for _, ts in listens], utc=True),
+                          "track_id": np.array([t for t, _ in listens], dtype=np.int32)})
+        return self._recommend(self.LIVE_USER, h, h.iloc[0:0], k, lam, t0)
+
+    def _cold_start(self, k: int) -> dict:
+        """Sem nenhuma escuta ainda: as mais tocadas no período recente, para o ouvinte começar."""
+        order = np.argsort(-self.pop["plays_recent"].to_numpy())[:50 * k]
+        _, first = np.unique(self.artist[order], return_index=True)  # uma faixa por artista
+        top = order[np.sort(first)][:k]
+        return {"user_id": self.LIVE_USER, "historico": [], "tempos": {}, "acertos_top": 0, "novas_no_teste": 0,
+                "linhas": [{"titulo": "Comece por aqui",
+                            "subtitulo": "Sem histórico ainda: as mais tocadas antes de 01/03/2009. "
+                                         "Toque uma faixa (aqui ou na busca) para o perfil começar.",
+                            "faixas": [self.track_info(t) for t in self.cat[top]]}]}
+
+    def _recommend(self, user_id: int, h: pd.DataFrame, tg: pd.DataFrame, k: int, lam: float | None,
+                   t0: float) -> dict:
+        timings = {}
         if tg.empty:  # usuário sem escutas no teste: um alvo fictício só para montar a etapa
             tg = pd.DataFrame({"user_id": [user_id], "track_id": [int(self.cat[0])], "n_plays": [0], "is_new": [False]})
         st = make_stage("app", h, self.cat, tg, half_life_days=self.cfg["half_life_days"])

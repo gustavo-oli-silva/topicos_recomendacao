@@ -2,7 +2,8 @@
 //   typst compile --root . reports/relatorio.typ
 //   typst watch   --root . reports/relatorio.typ   (recompila a cada alteração)
 
-#set document(title: "Recomendação de faixas com Neural Search — Last.fm 1K")
+#set document(title: "Recomendação de faixas com Neural Search — Last.fm 1K",
+              author: ("Alêkson Castro de Souza", "Gustavo Oliveira da Silva"))
 #set page(paper: "a4", margin: 2.5cm, numbering: "1")
 #set text(lang: "pt", region: "br", size: 11pt)
 #set par(justify: true)
@@ -35,6 +36,8 @@
 #align(center)[
   #text(17pt, weight: "bold")[Recomendação de faixas com Neural Search] \
   #text(13pt)[Last.fm 1K] \
+  #v(0.8em)
+  #text(12pt)[Alêkson Castro de Souza #h(1.5em) Gustavo Oliveira da Silva] \
   #v(0.5em)
   Projeto final — Sistemas de Recomendação (A2) \
   Apresentação: 04/12/2026
@@ -438,8 +441,12 @@ A aplicação (`app/`) é uma API FastAPI e uma página web. O backend carrega o
 
 *Para você* (@fig-app-rec). O usuário escolhe um ouvinte do Last.fm 1K, visto como estava em 01/03/2009. A fileira principal é o pipeline completo em duas etapas, com o tempo de cada uma na tela; as faixas que o ouvinte *de fato ouviu depois* (no período de teste) ficam destacadas, o que torna a avaliação offline visível. O controle de diversidade muda o $lambda$ do MMR. As fileiras seguintes vêm de busca vetorial: vizinhos no item2vec da faixa mais recente, pelo índice HNSW (menos de 1 ms), e vizinhos de áudio no CLAP.
 
-*Busca por descrição* (@fig-app-busca). A mesma consulta vai aos três "bibliotecários" da seção 5 (BM25, MiniLM e CLAP), lado a lado, sobre o mesmo catálogo, e a uma quarta coluna, o *híbrido*, que junta as listas do MiniLM e do CLAP numa só por fusão de posições (RRF), a mesma regra avaliada na seção 5. Na média das consultas de gênero o híbrido fica abaixo do CLAP sozinho, mas há consultas em que ele junta o melhor dos dois: em "heavy metal guitar riffs", o MiniLM reconhece Metallica pelo nome e o CLAP reconhece o som pesado, e o híbrido traz quatro faixas do Metallica no topo. Qualquer faixa toca a prévia de 30 s do Deezer.
+*Ouvinte ao vivo.* Além dos ouvintes do dataset, há um ouvinte "ao vivo", que começa sem histórico. Cada faixa tocada na página, inclusive pela busca, entra no histórico dele (guardado no navegador), e a fileira "Para você" é recalculada pelo mesmo pipeline, com o histórico da sessão no lugar do histórico do Last.fm; cada atualização leva cerca de 80 ms. Sem nenhuma escuta, a página mostra as faixas mais tocadas antes de 01/03/2009, uma por artista, para o ouvinte começar (partida a frio). Por exemplo, depois de tocar só "Karma Police", a fileira principal e a do item2vec trazem outras faixas do Radiohead e a do CLAP traz Muse e Snow Patrol; ao tocar em seguida "Gimme More", Britney Spears passa a dividir a lista com o Radiohead. Como esse ouvinte não tem período de teste, a página não mostra acertos para ele: é uma demonstração do comportamento, não uma medida.
 
-#figure(image("figures/app_recomendacao.png", width: 100%), caption: [Aba "Para você": ouvinte com Radiohead, Bloc Party e Muse no histórico. Três das faixas recomendadas foram de fato ouvidas por ele depois (borda verde).]) <fig-app-rec>
+*Busca por descrição* (@fig-app-busca). A mesma consulta vai aos três "bibliotecários" da seção 5 (BM25, MiniLM e CLAP), lado a lado, sobre o mesmo catálogo, e a uma quarta coluna, o *híbrido*, que junta as listas do MiniLM e do CLAP numa só por fusão de posições (RRF), a mesma regra avaliada na seção 5. Na média das consultas de gênero o híbrido fica abaixo do CLAP sozinho, mas há consultas em que ele junta o melhor dos dois: em "heavy metal guitar riffs", o MiniLM reconhece Metallica pelo nome e o CLAP reconhece o som pesado, e o híbrido traz três faixas do Metallica nas primeiras posições (seis entre as dez). Qualquer faixa toca a prévia de 30 s do Deezer.
 
-#figure(image("figures/app_busca.png", width: 100%), caption: [Aba "Busca por descrição" com a consulta "heavy metal guitar riffs": palavras-chave, MiniLM, CLAP e o híbrido de MiniLM e CLAP.]) <fig-app-busca>
+*Player.* A barra inferior funciona como a de um serviço de streaming: tocar, pausar, avançar e voltar na barra de progresso, volume e mudo. A fila é a fileira (ou coluna da busca) de onde a faixa foi tocada: os botões de anterior e próxima andam por ela, a prévia seguinte começa sozinha quando uma termina (faixas sem prévia no Deezer são puladas) e o botão de repetir alterna entre desligado, repetir a fila e repetir a faixa. Com o ouvinte ao vivo, deixar uma fileira tocando faz o perfil e as recomendações mudarem a cada faixa, sem nenhum clique.
+
+#figure(image("figures/app_recomendacao.png", width: 100%), caption: [Aba "Para você": ouvinte com Radiohead, Bloc Party e Muse no histórico. Duas das faixas recomendadas foram de fato ouvidas por ele depois (contorno verde). Na barra inferior, o player com anterior, tocar, próxima, repetir e volume.]) <fig-app-rec>
+
+#figure(image("figures/app_busca.png", width: 100%), caption: [Aba "Busca por descrição" com a consulta "heavy metal guitar riffs": palavras-chave, MiniLM, CLAP e o híbrido de MiniLM e CLAP, sobre as 1.326 faixas com vetor CLAP já extraídas na captura. Os tempos na tela estão acima do normal porque a extração do CLAP rodava em paralelo na mesma CPU.]) <fig-app-busca>

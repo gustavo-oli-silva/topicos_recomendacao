@@ -6,6 +6,7 @@ Rodar da raiz do projeto (depois dos notebooks 01, 02, 04 e do scripts/clap_embe
 Endpoints:
   GET /api/users                  -> usuários de exemplo (avaliados no teste)
   GET /api/recommend/{user_id}    -> fileiras de recomendação (ranker + MMR, item2vec/HNSW, CLAP)
+  POST /api/recommend/live        -> o mesmo, para o ouvinte "ao vivo" (histórico = escutas da sessão)
   GET /api/search?q=...           -> busca por texto em três "bibliotecários": BM25, MiniLM e CLAP
   GET /api/similar/{track_id}     -> vizinhos de uma faixa no item2vec e no CLAP
   GET /api/preview/{track_id}     -> capa e URL nova da prévia de 30 s (Deezer)
@@ -14,11 +15,13 @@ Serve também app/frontend como arquivos estáticos.
 from __future__ import annotations
 
 from contextlib import asynccontextmanager
+from datetime import datetime
 from functools import lru_cache
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Query
 from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel, Field
 
 from app.backend.engine import Engine
 from recsys.deezer import Deezer
@@ -53,6 +56,20 @@ def recommend(user_id: int, mmr: float = Query(0.7, ge=0.0, le=1.0)):
     if len(e.user_history(user_id)) == 0:
         raise HTTPException(404, "usuário sem histórico")
     return e.recommend(user_id, lam=mmr)
+
+
+class Listen(BaseModel):
+    track_id: int
+    ts: datetime
+
+
+class LiveSession(BaseModel):
+    listens: list[Listen] = Field(default_factory=list, max_length=500)
+
+
+@app.post("/api/recommend/live")
+def recommend_live(body: LiveSession, mmr: float = Query(0.7, ge=0.0, le=1.0)):
+    return engine().recommend_live([(x.track_id, x.ts) for x in body.listens], lam=mmr)
 
 
 @app.get("/api/search")

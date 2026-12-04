@@ -31,6 +31,7 @@
           <input id="lam" type="range" min="0.3" max="1" step="0.1" value="0.7">
           <output id="lam-out">0,7</output>
         </label>
+        <button id="live-reset" class="reset hidden" title="Apagar as escutas desta sessão">Recomeçar sessão</button>
         <div id="user-info" class="muted"></div>
       </div>
       <div id="timings" class="timings"></div>
@@ -65,8 +66,25 @@
       <div id="p-title">Clique numa faixa para ouvir a prévia</div>
       <div id="p-artist" class="muted"></div>
     </div>
-    <audio id="audio" controls></audio>
-    <a id="p-link" target="_blank" rel="noopener" class="muted"></a>
+    <div class="p-ctrl">
+      <div class="p-buttons">
+        <button id="p-prev" class="p-icon p-prev" title="Anterior" disabled></button>
+        <button id="p-play" class="p-play" title="Tocar / pausar" disabled></button>
+        <button id="p-next" class="p-icon p-next" title="Próxima" disabled></button>
+        <button id="p-repeat" class="p-icon p-repeat" title="Repetir" data-mode="off"></button>
+      </div>
+      <div class="p-bar">
+        <span id="p-cur" class="muted">0:00</span>
+        <div id="p-track" class="p-track"><div id="p-fill" class="p-fill"></div></div>
+        <span id="p-dur" class="muted">0:30</span>
+      </div>
+    </div>
+    <audio id="audio"></audio>
+    <div class="p-right">
+      <a id="p-link" target="_blank" rel="noopener" class="muted"></a>
+      <button id="p-mute" class="p-mute" title="Silenciar"></button>
+      <div id="p-vol" class="p-track p-vol" title="Volume"><div id="p-vol-fill" class="p-fill"></div></div>
+    </div>
   </footer>
 
   <script src="app.js"></script>
