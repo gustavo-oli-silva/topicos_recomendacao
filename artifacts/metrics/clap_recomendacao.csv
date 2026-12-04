@@ -1,0 +1,6 @@
+Modelo,NDCG@10,Recall@10,Recall@200,Artistas distintos,Percentil de popularidade
+Popularidade,0.0217,0.0066,0.1485,0.136,0.0291
+Coocorrência,0.0736,0.0316,0.2215,0.4913,0.3157
+item2vec (vizinhos),0.057,0.0251,0.2061,0.3626,0.4516
+CLAP (vizinhos de áudio),0.0212,0.0097,0.1024,0.8297,0.4953
+"Coocorrência + 0,5 × CLAP",0.0397,0.0172,0.1281,0.7719,0.4596

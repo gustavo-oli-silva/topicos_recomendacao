@@ -1,0 +1,13 @@
+Consulta,Método,3 primeiras faixas
+calm solo piano,BM25,Architecture In Helsinki - City Calm Down · Rage Against The Machine - Calm Like A Bomb · Yann Tiersen - La Valse D'Amélie (Piano Version)
+calm solo piano,MiniLM,Rage Against The Machine - Calm Like A Bomb · Múm - We Have A Map Of The Piano · Yann Tiersen - La Valse D'Amélie (Version Piano)
+calm solo piano,CLAP,Nine Inch Nails - The Frail · Yanni - Felitsa · Akira Yamaoka - Theme Of Laura (Reprise)
+heavy metal guitar riffs,BM25,Wilco - Heavy Metal Drummer · Clap Your Hands Say Yeah - Heavy Metal · Foals - Heavy Water
+heavy metal guitar riffs,MiniLM,Children Of Bodom - Living Dead Beat · Black Sabbath - Iron Man · Metallica - Creeping Death
+heavy metal guitar riffs,CLAP,Marilyn Manson - Sweet Dreams (Are Made Of This) · Muse - Knights Of Cydonia · Arctic Monkeys - When The Sun Goes Down
+sad acoustic love song,BM25,The Cure - Love Song · Sara Bareilles - Love Song · Metallica - Sad But True
+sad acoustic love song,MiniLM,The Cure - Love Song · Idlewild - Love Steals Us From Loneliness · The Verve - Love Is Noise
+sad acoustic love song,CLAP,Coldplay - See You Soon · Rocky Votolato - The Night'S Disguise · The Decemberists - From My Own True Love (Lost At Sea)
+jazz saxophone,BM25,The Clash - Jimmy Jazz
+jazz saxophone,MiniLM,Lou Reed - Satellite Of Love · The Clash - Jimmy Jazz · Pink Floyd - Bike
+jazz saxophone,CLAP,"Sufjan Stevens - The Predatory Wasp Of The Palisades Is Out To Get Us! · Panic At The Disco - There'S A Good Reason These Tables Are Numbered Honey, You Just Haven'T Thought Of It Yet · Yann Tiersen - La Valse D'Amélie (Version Piano)"

@@ -135,5 +135,13 @@ class RankerEnsemble:
         return pd.Series(g, index=self.cols)
 
     def save(self, folder) -> None:
+        # grava pelo Python: o LightGBM (C++) não abre caminhos com acentos no Windows
         for i, m in enumerate(self.models):
-            m.booster_.save_model(str(folder / f"ranker_{i}.txt"))
+            (folder / f"ranker_{i}.txt").write_text(m.booster_.model_to_string(), encoding="utf-8")
+
+
+def load_rankers(folder, n: int) -> list:
+    """Boosters salvos por :meth:`RankerEnsemble.save` (lidos pelo Python, pelo mesmo motivo)."""
+    import lightgbm as lgb
+
+    return [lgb.Booster(model_str=(folder / f"ranker_{i}.txt").read_text(encoding="utf-8")) for i in range(n)]

@@ -62,6 +62,19 @@ def ann_recall(I: np.ndarray, I_exact: np.ndarray, k: int) -> float:
     return float(np.mean([len(np.intersect1d(a[:k], b[:k])) / k for a, b in zip(I, I_exact)]))
 
 
+def save_index(idx: faiss.Index, path) -> None:
+    """Grava o índice pelo Python: ``faiss.write_index`` (C++) falha em caminhos com acentos no Windows."""
+    from pathlib import Path
+
+    Path(path).write_bytes(faiss.serialize_index(idx).tobytes())
+
+
+def load_index(path) -> faiss.Index:
+    from pathlib import Path
+
+    return faiss.deserialize_index(np.frombuffer(Path(path).read_bytes(), dtype=np.uint8))
+
+
 def size_mb(idx: faiss.Index) -> float:
     return faiss.serialize_index(idx).nbytes / 1e6
 

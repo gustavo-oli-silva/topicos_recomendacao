@@ -2,7 +2,8 @@
 //   typst compile --root . reports/relatorio.typ
 //   typst watch   --root . reports/relatorio.typ   (recompila a cada alteração)
 
-#set document(title: "Recomendação de faixas com Neural Search — Last.fm 1K")
+#set document(title: "Recomendação de faixas com Neural Search — Last.fm 1K",
+              author: ("Alêkson Castro de Souza", "Gustavo Oliveira da Silva"))
 #set page(paper: "a4", margin: 2.5cm, numbering: "1")
 #set text(lang: "pt", region: "br", size: 11pt)
 #set par(justify: true)
@@ -35,6 +36,8 @@
 #align(center)[
   #text(17pt, weight: "bold")[Recomendação de faixas com Neural Search] \
   #text(13pt)[Last.fm 1K] \
+  #v(0.8em)
+  #text(12pt)[Alêkson Castro de Souza #h(1.5em) Gustavo Oliveira da Silva] \
   #v(0.5em)
   Projeto final — Sistemas de Recomendação (A2) \
   Apresentação: 04/12/2026
@@ -55,13 +58,15 @@
 *Papel da busca neural.* Faixas e usuários são representados como vetores (_embeddings_) aprendidos a partir de dois sinais complementares:
 
 - *comportamento*: item2vec, treinado sobre as sessões de escuta, aproxima faixas ouvidas pelo mesmo público;
-- *conteúdo*: `laion/larger_clap_music`, modelo CLAP especializado em música, aproxima faixas que soam parecidas e permite buscar por descrição em linguagem natural.
+- *conteúdo*: CLAP (`laion/larger_clap_music_and_speech`), modelo que põe áudio e texto no mesmo espaço vetorial, aproxima faixas que soam parecidas e permite buscar por descrição em linguagem natural ("calm solo piano").
+
+O caso tem, portanto, duas portas de entrada: a fileira personalizada, a partir do histórico, e a *busca por descrição*, em que o usuário diz o que quer ouvir. A segunda é o exemplo mais direto de busca neural: os títulos das faixas não contêm palavras como "calmo" ou "piano", então só um modelo que compara o significado da consulta com o som da faixa consegue atendê-la.
 
 O sistema segue a arquitetura em duas etapas: a *geração de candidatos* é uma busca vetorial (FAISS) pelos vizinhos do vetor do usuário, priorizando velocidade e cobertura; o *ranqueamento* ordena esses candidatos com sinais mais detalhados (similaridade, popularidade, afinidade com o artista, recência e diversidade).
 
 *Perguntas que guiam a avaliação.*
 
-+ A busca neural recupera faixas que o usuário de fato ouviu depois melhor do que as alternativas simples (popularidade, coocorrência, TF-IDF, BM25)?
++ A busca neural recupera faixas que o usuário de fato ouviu depois melhor do que as alternativas simples (popularidade, coocorrência, TF-IDF, BM25)? E, na busca por descrição, encontra faixas mais relevantes que a busca por palavras-chave?
 + Quanto se perde de recall usando busca aproximada (HNSW, IVF) no lugar da busca exata, e quanto se ganha em latência?
 + Os resultados são confiáveis, ou podem estar inflados por repetição de faixas já ouvidas, vazamento temporal ou viés de popularidade?
 
@@ -144,7 +149,7 @@ Cada modelo representa as faixas do catálogo de uma forma diferente. Os baselin
     [BM25], [baseline lexical], [Mesmas palavras, com saturação de termos repetidos e normalização pelo tamanho do texto.],
     [item2vec], [neural, treinado], [Vetor de 128 dimensões aprendido das sessões de escuta (Word2Vec skip-gram).],
     [MiniLM], [neural, pré-treinado], [Vetor de 384 dimensões do texto `artista - faixa` (`all-MiniLM-L6-v2`, sem ajuste fino).],
-    [CLAP], [neural, pré-treinado], [Vetor do áudio da prévia de 30 s (`laion/larger_clap_music`). _Pendente (notebook 03)._],
+    [CLAP], [neural, pré-treinado, multimodal], [Vetor de 512 dimensões do áudio da prévia de 30 s do Deezer (`laion/larger_clap_music_and_speech`), no mesmo espaço de vetores de texto. Calculado para as 5.000 faixas mais ouvidas.],
     table.hline(),
   ),
   caption: [Representações das faixas usadas na geração de candidatos.],
@@ -183,6 +188,18 @@ O melhor BM25 ($k_1 = 1,2$, $b = 1$) superou o TF-IDF na validação (NDCG\@10 d
 
 *Treino sem vazamento.* Popularidade, coocorrência, TF-IDF, BM25 e item2vec são ajustados duas vezes, cada vez só com o histórico anterior ao período avaliado: com o treino (etapa de desenvolvimento) e com treino + validação (etapa final). O MiniLM não usa escutas, apenas o nome da faixa, por isso é calculado uma única vez.
 
+== CLAP: busca multimodal pelo som
+
+O CLAP (_Contrastive Language-Audio Pretraining_) tem dois codificadores, um de áudio e um de texto, treinados com pares (áudio, descrição) para que um som e a sua descrição fiquem próximos no mesmo espaço de 512 dimensões. É a ideia de _multimodalidade_ vista em aula: a consulta é texto, o item é áudio, e os dois são comparados diretamente.
+
+*Prévias de áudio.* O Last.fm 1K não tem áudio. Para as faixas do catálogo final em ordem de escutas (antes do teste), buscamos cada uma na API pública do Deezer por artista + nome, baixamos a prévia de 30 s e calculamos o vetor dos *10 s centrais* (o CLAP vê janelas de 10 s; um trecho fixo torna o vetor determinístico). Só os vetores e o identificador do Deezer são guardados. Descartamos 113 casamentos em que o Deezer devolveu outra música (título diferente) e ficamos com *4.894 faixas* (97,4% das tentadas), que somam 27% das escutas antes do teste e 14% das do teste. Em CPU, sem GPU, a extração levou cerca de 1 s por faixa (`scripts/clap_embeddings.py`, notebook 03).
+
+*Escolha do checkpoint.* O modelo previsto, `laion/larger_clap_music`, está quebrado na versão publicada no Hugging Face: o codificador de texto devolve praticamente o mesmo vetor para qualquer descrição, o que torna a busca por texto impossível. Adotamos o `laion/larger_clap_music_and_speech`, do mesmo grupo e treinado com os mesmos dados de música mais fala.
+
+#tabela-csv("/artifacts/metrics/clap_checkpoint.csv", caption: [Cosseno entre 5 descrições diferentes ("calm solo piano", "heavy metal with distorted guitars"...) no codificador de texto de cada checkpoint. Valores perto de 1 significam que o modelo não distingue as descrições.], tamanho: 9pt)
+
+O CLAP entra no sistema de duas formas: na *busca por descrição* (consulta em texto → faixas pelo som) e, como teste, na *geração de candidatos* (vizinhos de áudio das faixas do histórico). As duas são avaliadas na seção 5.
+
 == Exemplo qualitativo
 
 A @tab-vizinhos mostra as faixas mais próximas de "Radiohead - Karma Police" em cada modelo. As diferenças antecipam o comportamento esperado na avaliação:
@@ -210,6 +227,8 @@ A @tab-vizinhos mostra as faixas mais próximas de "Radiohead - Karma Police" em
   },
   caption: [Vizinhos de "Radiohead - Karma Police" no catálogo final. Lista completa em `artifacts/metrics/vizinhos_exemplo.csv`.],
 ) <tab-vizinhos>
+
+No CLAP, os vizinhos de "Karma Police" são faixas de outros artistas com som parecido (Incubus - Talk Shows On Mute, The Shins - Spilt Needles, U2 - Stuck In A Moment You Can't Get Out Of), e os de "Daft Punk - One More Time" são _house_ e _disco_ de outros artistas (Jamiroquai, Eric Prydz, Cut Copy). É o único modelo que encontra semelhança sem que as faixas tenham sido ouvidas juntas ou tenham palavras em comum.
 
 == Geração de candidatos e ranqueamento
 
@@ -292,6 +311,53 @@ A coocorrência e os rankers recomendam faixas muito populares (percentil médio
 
 O MMR com $lambda = 0,7$ aumenta a fração de artistas distintos de 46% para 58% (+26%) ao custo de 4% de NDCG\@10. Com $lambda = 0,5$, a diversidade chega a 72% com perda de 5%. A escolha é de produto: para uma fileira de descoberta, a troca compensa.
 
+== Busca por descrição: CLAP × alternativas simples
+
+Na busca, a pergunta 1 é direta: dada uma descrição em linguagem natural, qual método traz faixas mais relevantes? Os três "bibliotecários" recebem a mesma consulta e procuram no mesmo catálogo (as 4.894 faixas com vetor CLAP):
+- *BM25* sobre as palavras de `artista - faixa` (busca por palavras-chave, com os parâmetros escolhidos na validação);
+- *MiniLM* sobre o texto `artista - faixa` (embedding do significado do nome);
+- *CLAP* sobre o áudio; e um *híbrido* que funde MiniLM e CLAP por posição (RRF).
+
+Sem julgamentos humanos, usamos um rótulo externo que nenhum modelo viu: o *gênero do álbum no Deezer* (99% das faixas têm um). Cada consulta é o nome de um gênero em inglês ("rock music", "metal music"...) e as faixas relevantes são as desse gênero; usamos os 8 gêneros com pelo menos 30 faixas.
+
+#tabela-csv("/artifacts/metrics/busca_texto.csv", caption: [Busca por descrição: média das 8 consultas de gênero. Latência mediana por consulta em CPU, incluindo codificar o texto. O MAP do BM25 é quase zero porque ele só devolve as poucas faixas com alguma palavra em comum com a consulta.], tamanho: 9pt)
+
+O CLAP é muito superior: P\@10 de 0,44 contra 0,16 do MiniLM e 0,11 do BM25, este praticamente igual a uma lista aleatória (0,10, a fração média de faixas de cada gênero). O motivo é simples: títulos de faixas quase nunca contêm o gênero ou o clima da música. Na consulta "heavy metal guitar riffs", por exemplo, o BM25 só acha "metal" em "Heavy Metal Drummer" (Wilco); o MiniLM acerta quando reconhece o artista pelo nome (Black Sabbath, Metallica), mas não sabe como soa uma faixa; o CLAP compara a consulta com o som. A fusão com o MiniLM *piora* o CLAP no topo (0,36): misturar uma lista boa com uma fraca dilui a melhor, como já tinha acontecido com o RRF na recomendação.
+
+#tabela-csv("/artifacts/metrics/busca_por_genero.csv", caption: [P\@10 por gênero (consulta "_gênero_ music").], tamanho: 9pt)
+
+O ganho aparece em 7 dos 8 gêneros. A @tab-busca-exemplo mostra o mesmo efeito numa consulta que não é um gênero: o BM25 e o MiniLM se prendem à palavra "calm" e trazem "Calm Like A Bomb" (Rage Against The Machine); o CLAP traz faixas que de fato são calmas e de piano.
+
+#figure(
+  {
+    set par(justify: false)
+    set text(size: 9pt)
+    table(
+      columns: (auto, 1fr),
+      stroke: none,
+      align: left,
+      table.hline(),
+      table.header([*Método*], [*3 primeiras faixas para "calm solo piano"*]),
+      table.hline(stroke: 0.5pt),
+      [BM25], [Architecture In Helsinki - City Calm Down · Rage Against The Machine - Calm Like A Bomb · Yann Tiersen - La Valse D'Amélie (Piano Version)],
+      [MiniLM], [Rage Against The Machine - Calm Like A Bomb · Múm - We Have A Map Of The Piano · Yann Tiersen - La Valse D'Amélie (Version Piano)],
+      [CLAP], [Nine Inch Nails - The Frail · Yanni - Felitsa · Akira Yamaoka - Theme Of Laura (Reprise)],
+      table.hline(),
+    )
+  },
+  caption: [Exemplo de busca por descrição. Mais exemplos em `artifacts/metrics/busca_exemplos.csv`.],
+) <tab-busca-exemplo>
+
+*Custo.* A busca no índice é desprezível (5 mil vetores); o custo está em codificar a consulta: 29 ms no CLAP e 7 ms no MiniLM, em CPU. Para o catálogo inteiro de 164 mil faixas, a busca vetorial usaria o mesmo HNSW da seção 4.
+
+== CLAP na recomendação
+
+O som ajuda a recomendar? Repetimos a geração de candidatos por vizinhos (mesma regra da seção 3) restrita às 4.894 faixas com vetor CLAP, no teste, com faixas novas (656 usuários).
+
+#tabela-csv("/artifacts/metrics/clap_recomendacao.csv", caption: [Geração de candidatos no catálogo das faixas com vetor CLAP (teste, faixas novas). A última linha soma os vizinhos de coocorrência e de áudio (pesos normalizados por faixa).], tamanho: 8pt)
+
+Sozinho, o CLAP recomenda mal: NDCG\@10 de 0,021, no nível da popularidade e bem abaixo da coocorrência (0,074) e do item2vec (0,057). Somá-lo à coocorrência também piora (0,040). Em compensação, suas listas são as mais diversas (83% de artistas distintos, contra 49% da coocorrência) e pouco populares. A conclusão é que "soar parecido" não prevê o que alguém vai ouvir em seguida: o comportamento (sessões, artista) prevê muito melhor. O CLAP é útil onde o comportamento não ajuda: na busca por descrição e em faixas sem histórico de escuta.
+
 = Benefícios: o que explica o ganho
 
 *Os sinais se complementam por popularidade da faixa.* A tabela abaixo mostra quanto das faixas relevantes de cada grupo de popularidade os candidatos recuperam.
@@ -311,6 +377,8 @@ A coocorrência domina a cabeça (18% das faixas populares relevantes recuperada
   caption: [Importância das features do ranker (ganho no LightGBM).],
 )
 
+*Na busca, o ganho vem da modalidade.* O CLAP supera as alternativas porque é o único que olha para o *som*: a informação que a consulta pede (gênero, clima, instrumentos) não está no texto disponível sobre a faixa. Este é o benefício mais claro da busca neural no projeto, e só aparece quando a pergunta do usuário é sobre significado e não sobre nomes.
+
 *Por que os modelos neurais sozinhos perdem.* Neste caso, as faixas novas que alguém ouve costumam vir do mesmo artista e álbum que está ouvindo (a afinidade com o artista é o sinal mais forte), e a coocorrência em sessão captura isso diretamente. O item2vec suaviza essas relações para generalizar, o que ajuda na cauda e atrapalha na cabeça. O MiniLM só tem o nome da faixa, que na prática codifica o artista.
 
 = Ameaças à validade e proposta de teste A/B
@@ -324,6 +392,10 @@ A coocorrência domina a cabeça (18% das faixas populares relevantes recuperada
 - *Métrica mal escolhida.* Cada usuário tem em média 78 faixas novas relevantes, então o Recall\@10 é baixo por construção (no máximo 10/78); o NDCG\@10 e a Precision\@10 são mais informativos. Avaliamos sobre o catálogo inteiro: amostrar poucos negativos por usuário, prática comum, inflaria as métricas.
 - *Viés de popularidade.* O ranker aprende que faixas populares são acertos frequentes e recomenda faixas no percentil 5% de popularidade, contra 28% das faixas que os usuários de fato ouvem. Isso concentra a exposição e reduz a cobertura do catálogo (1,8%).
 - *Instabilidade do ranker.* Com 669 usuários para treinar, o ranker é sensível a detalhes: acrescentar uma única feature (BM25) fez a primeira versão parar com 8 árvores e mudou as conclusões sobre os sinais neurais. A média de 5 rankers reduziu essa variância, mas diferenças de poucos por cento entre rankers devem ser lidas com cautela, como mostra o teste de significância.
+
+- *Variação entre execuções.* O item2vec é treinado com várias _threads_, o que não é determinístico. Reexecutando os notebooks 02 e 04, os números mudam na terceira casa (ranker completo: NDCG\@10 de 0,0788 para 0,0803) e o valor-p de "ranker completo − coocorrência" passa de 0,054 para 0,003; as conclusões (os dois rankers empatam e superam a coocorrência) se mantêm. As tabelas deste relatório são da primeira execução.
+- *Avaliação da busca.* A relevância da busca por descrição é o gênero do *álbum* no Deezer, um rótulo ruidoso (um álbum de rock pode ter faixas eletrônicas) e grosso. São só 8 consultas, uma por gênero, o que não permite teste de significância; a vantagem do CLAP é grande e consistente (7 de 8 gêneros), mas o valor exato da P\@10 é incerto. O CLAP foi treinado em inglês, por isso as consultas são em inglês.
+- *Subconjunto do CLAP.* Os vetores de áudio cobrem as 4.894 faixas mais ouvidas com prévia no Deezer, e o casamento por nome pode errar (descartamos 113 casos com título diferente; restam casos de outra versão da mesma faixa, como remasterizações).
 
 == Limitações dos dados
 
@@ -351,10 +423,30 @@ A avaliação offline mede se o sistema prevê o que o usuário ouviria de qualq
 + *ranqueamento* com LightGBM, que combina esses sinais com a afinidade do usuário com o artista e a popularidade, escolhendo as 10 faixas finais;
 + *MMR* opcional para diversificar a lista, com custo pequeno de relevância.
 
-*Pergunta 1: a busca neural recupera itens mais relevantes que as alternativas simples?* Sozinha, não. A coocorrência em sessões é muito superior ao item2vec e ao MiniLM isolados ($p < 0,001$), porque as faixas novas que alguém ouve costumam continuar o artista e o álbum que está ouvindo. Entre as alternativas lexicais, o BM25 supera o TF-IDF (+11%, sem significância). A contribuição da busca neural está na *geração de candidatos*: o item2vec recupera quase o dobro das faixas de cauda que a coocorrência recupera, e a união dos candidatos rende mais que o dobro de qualquer modelo. No top-10 final, o ranker supera o melhor baseline em cerca de 11% de NDCG\@10 ($p = 0,011$), mas esse ganho vem de combinar sinais: retirar os sinais neurais do ranker não muda o resultado.
+*Pergunta 1: a busca neural recupera itens mais relevantes que as alternativas simples?* Depende da pergunta do usuário. Na *busca por descrição*, sim, e com folga: o CLAP, que compara a consulta com o som, tem P\@10 de 0,44 contra 0,11 do BM25 (igual ao acaso) e 0,16 do MiniLM, porque o texto disponível sobre a faixa não descreve como ela soa. Na *recomendação a partir do histórico*, sozinha, não. A coocorrência em sessões é muito superior ao item2vec e ao MiniLM isolados ($p < 0,001$), porque as faixas novas que alguém ouve costumam continuar o artista e o álbum que está ouvindo. Entre as alternativas lexicais, o BM25 supera o TF-IDF (+11%, sem significância). A contribuição da busca neural está na *geração de candidatos*: o item2vec recupera quase o dobro das faixas de cauda que a coocorrência recupera, e a união dos candidatos rende mais que o dobro de qualquer modelo. No top-10 final, o ranker supera o melhor baseline em cerca de 11% de NDCG\@10 ($p = 0,011$), mas esse ganho vem de combinar sinais: retirar os sinais neurais do ranker não muda o resultado.
 
 *Pergunta 2: quanto se perde com ANN e quanto se ganha em velocidade?* Com HNSW (`efSearch=64`), a busca fica cerca de 37 vezes mais rápida (0,15 ms contra 5,5 ms por consulta) mantendo 94,9% dos vizinhos exatos, e os vizinhos de todo o catálogo são calculados em 18 s em vez de 63 s. A perda de relevância na recomendação é nula: o limite de qualidade está nos embeddings, não no índice. Só a compressão do IVF-PQ, que reduz a memória em 18 vezes, custa relevância (−14%).
 
 *Pergunta 3: os resultados são confiáveis?* Seriam fortemente inflados sem os cuidados adotados: permitir faixas já ouvidas multiplicaria o NDCG\@10 por seis, e usar informação do período de teste dobraria o da popularidade. A divisão temporal global, o catálogo e os modelos ajustados só com o passado, as escolhas feitas na validação, a avaliação sobre o catálogo inteiro e o teste de significância evitam esses problemas. O próprio projeto mostrou o risco: uma diferença de +5% atribuída aos sinais neurais desapareceu quando o ranker foi estabilizado. Permanecem o viés de popularidade do ranker, o teto de 42% de escutas fora do catálogo e as limitações de uma amostra de 992 usuários de 2005 a 2009, que só um teste A/B resolveria.
 
-*Trabalho futuro.* Embeddings de conteúdo (áudio com CLAP, ou metadados de álbum e gênero) poderiam atacar exatamente onde o sistema é mais fraco: faixas de cauda e fora do catálogo, para as quais não há histórico de escuta.
+*Aplicação.* A arquitetura foi levada a uma aplicação de demonstração (Apêndice A) que usa o mesmo código avaliado: a fileira personalizada (7 geradores de candidatos, média dos rankers e MMR) responde em cerca de 100 ms em CPU, e a busca por descrição, em cerca de 30 ms.
+
+*Trabalho futuro.* O CLAP mostrou que o som não prevê bem o que o usuário ouve em seguida, mas atende pedidos que nenhum outro modelo atende. Os próximos passos são usá-lo onde o comportamento falha, nas faixas sem histórico (o teto de 42% de escutas fora do catálogo), e combinar busca e perfil: ordenar os resultados de uma descrição pelo gosto do usuário.
+
+#pagebreak()
+
+#heading(numbering: none)[Apêndice A — Aplicação de demonstração]
+
+A aplicação (`app/`) é uma API FastAPI e uma página web. O backend carrega os artefatos dos notebooks e chama as mesmas funções de `src/recsys` que foram avaliadas, com os parâmetros escolhidos na validação; não há lógica de recomendação própria da aplicação. Para rodar: `uv run uvicorn app.backend.main:app` e abrir `http://localhost:8000`.
+
+*Para você* (@fig-app-rec). O usuário escolhe um ouvinte do Last.fm 1K, visto como estava em 01/03/2009. A fileira principal é o pipeline completo em duas etapas, com o tempo de cada uma na tela; as faixas que o ouvinte *de fato ouviu depois* (no período de teste) ficam destacadas, o que torna a avaliação offline visível. O controle de diversidade muda o $lambda$ do MMR. As fileiras seguintes vêm de busca vetorial: vizinhos no item2vec da faixa mais recente, pelo índice HNSW (menos de 1 ms), e vizinhos de áudio no CLAP.
+
+*Ouvinte ao vivo.* Além dos ouvintes do dataset, há um ouvinte "ao vivo", que começa sem histórico. Cada faixa tocada na página, inclusive pela busca, entra no histórico dele (guardado no navegador), e a fileira "Para você" é recalculada pelo mesmo pipeline, com o histórico da sessão no lugar do histórico do Last.fm; cada atualização leva cerca de 80 ms. Sem nenhuma escuta, a página mostra as faixas mais tocadas antes de 01/03/2009, uma por artista, para o ouvinte começar (partida a frio). Por exemplo, depois de tocar só "Karma Police", a fileira principal e a do item2vec trazem outras faixas do Radiohead e a do CLAP traz Muse e Snow Patrol; ao tocar em seguida "Gimme More", Britney Spears passa a dividir a lista com o Radiohead. Como esse ouvinte não tem período de teste, a página não mostra acertos para ele: é uma demonstração do comportamento, não uma medida.
+
+*Busca por descrição* (@fig-app-busca). A mesma consulta vai aos três "bibliotecários" da seção 5 (BM25, MiniLM e CLAP), lado a lado, sobre o mesmo catálogo, e a uma quarta coluna, o *híbrido*, que junta as listas do MiniLM e do CLAP numa só por fusão de posições (RRF), a mesma regra avaliada na seção 5. Na média das consultas de gênero o híbrido fica abaixo do CLAP sozinho, mas há consultas em que ele junta o melhor dos dois: em "heavy metal guitar riffs", o MiniLM reconhece Metallica pelo nome e o CLAP reconhece o som pesado, e o híbrido traz três faixas do Metallica nas primeiras posições (seis entre as dez). Qualquer faixa toca a prévia de 30 s do Deezer.
+
+*Player.* A barra inferior funciona como a de um serviço de streaming: tocar, pausar, avançar e voltar na barra de progresso, volume e mudo. A próxima faixa vem do próprio recomendador. Para um ouvinte do dataset, o player segue a fileira (ou coluna da busca) de onde a faixa foi tocada e, quando ela acaba, continua pelas "Recomendadas para você", como o _autoplay_ dos serviços de streaming. Para o ouvinte ao vivo, a próxima é sempre a primeira recomendação ainda não tocada: cada faixa entra no histórico, a fileira é recalculada e a faixa seguinte já sai do perfil atualizado, como uma rádio que se ajusta ao que se ouve, sem nenhum clique. A barra mostra a faixa que vem a seguir e de onde ela vem; o botão de anterior volta pelo que foi de fato tocado, faixas sem prévia no Deezer são puladas e o botão de repetir alterna entre desligado, repetir a fila e repetir a faixa.
+
+#figure(image("figures/app_recomendacao.png", width: 100%), caption: [Aba "Para você": ouvinte com Radiohead, Bloc Party e Muse no histórico. Duas das faixas recomendadas foram de fato ouvidas por ele depois (contorno verde). Na barra inferior, o player com anterior, tocar, próxima, repetir e volume.]) <fig-app-rec>
+
+#figure(image("figures/app_busca.png", width: 100%), caption: [Aba "Busca por descrição" com a consulta "heavy metal guitar riffs": palavras-chave, MiniLM, CLAP e o híbrido de MiniLM e CLAP, sobre as 1.326 faixas com vetor CLAP já extraídas na captura. Os tempos na tela estão acima do normal porque a extração do CLAP rodava em paralelo na mesma CPU.]) <fig-app-busca>
