@@ -40,7 +40,9 @@
   #text(12pt)[Alêkson Castro de Souza #h(1.5em) Gustavo Oliveira da Silva] \
   #v(0.5em)
   Projeto final — Sistemas de Recomendação (A2) \
-  Apresentação: 04/12/2026
+  Apresentação: 04/12/2026 \
+  #v(0.3em)
+  Código: #link("https://github.com/gustavo-oli-silva/topicos_recomendacao")[github.com/gustavo-oli-silva/topicos_recomendacao]
 ]
 
 #v(1em)
@@ -437,7 +439,7 @@ A avaliação offline mede se o sistema prevê o que o usuário ouviria de qualq
 
 #heading(numbering: none)[Apêndice A — Aplicação de demonstração]
 
-A aplicação (`app/`) é uma API FastAPI e uma página web. O backend carrega os artefatos dos notebooks e chama as mesmas funções de `src/recsys` que foram avaliadas, com os parâmetros escolhidos na validação; não há lógica de recomendação própria da aplicação. Para rodar: `uv run uvicorn app.backend.main:app` e abrir `http://localhost:8000`.
+A aplicação (`app/`) é uma API FastAPI e uma página web. O backend carrega os artefatos dos notebooks e chama as mesmas funções de `src/recsys` que foram avaliadas, com os parâmetros escolhidos na validação; não há lógica de recomendação própria da aplicação. Para rodar: `uv run uvicorn app.backend.main:app` e abrir `http://localhost:8000`. O código completo (notebooks, `src/recsys` e a aplicação) e as instruções para recriar os artefatos estão em #link("https://github.com/gustavo-oli-silva/topicos_recomendacao").
 
 *Para você* (@fig-app-rec). O usuário escolhe um ouvinte do Last.fm 1K, visto como estava em 01/03/2009. A fileira principal é o pipeline completo em duas etapas, com o tempo de cada uma na tela; as faixas que o ouvinte *de fato ouviu depois* (no período de teste) ficam destacadas, o que torna a avaliação offline visível. O controle de diversidade muda o $lambda$ do MMR. As fileiras seguintes vêm de busca vetorial: vizinhos no item2vec da faixa mais recente, pelo índice HNSW (menos de 1 ms), e vizinhos de áudio no CLAP.
 
